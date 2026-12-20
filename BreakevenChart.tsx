@@ -68,31 +68,14 @@ function computeYScale(data: ChartPoint[]) {
   if (!Number.isFinite(min) || !Number.isFinite(max)) {
     return { domain: [0, 100000] as [number, number], ticks: PREFERRED_TICKS }
   }
-  const fitsPreferred = min >= 14000 && max <= 108000
-  if (fitsPreferred) {
-    const low = min < 20000 ? Math.floor(min / 10000) * 10000 : 20000
-    const high = max > 100000 ? Math.ceil(max / 10000) * 10000 : 100000
-    return {
-      domain: [low, high] as [number, number],
-      ticks: PREFERRED_TICKS.filter((t) => t >= low && t <= high),
-    }
-  }
-
   const span = Math.max(1000, max - min)
-  const pad = span * 0.1
-  const rawMin = min - pad
-  const rawMax = max + pad
-  const approxStep = (rawMax - rawMin) / 4
-  const mag = Math.pow(10, Math.floor(Math.log10(approxStep)))
-  const norm = approxStep / mag
-  const step = norm <= 1 ? mag : norm <= 2 ? 2 * mag : norm <= 2.5 ? 2.5 * mag : norm <= 5 ? 5 * mag : 10 * mag
-  const dMin = Math.floor(rawMin / step) * step
-  const dMax = Math.ceil(rawMax / step) * step
+  const unit = span > 30000 ? 5000 : span > 10000 ? 2000 : 1000
+  const low = Math.floor((min - span * 0.045) / unit) * unit
+  const high = Math.ceil((max + span * 0.045) / unit) * unit
+  const step = Math.max(unit, Math.round((high - low) / 5 / unit) * unit)
   const ticks: number[] = []
-  for (let v = dMin; v <= dMax + step * 0.01; v += step) {
-    ticks.push(Math.round(v))
-  }
-  return { domain: [dMin, dMax] as [number, number], ticks }
+  for (let v = low; v <= high; v += step) ticks.push(v)
+  return { domain: [low, high] as [number, number], ticks }
 }
 
 function ChartAnnotations({
@@ -192,28 +175,14 @@ function ChartAnnotations({
       {/* Breakeven crossover intersection dot */}
       {crossX !== undefined && crossY !== undefined && (
         <g>
-          <circle
-            cx={crossX}
-            cy={crossY}
-            r={5.5}
-            fill="#eef1f5"
-            stroke="#111315"
-            strokeWidth={1.8}
-          />
+          <circle cx={crossX} cy={crossY} r={5.5} fill="#eef1f5" stroke="#111315" strokeWidth={1.8} />
           <circle cx={crossX} cy={crossY} r={2} fill="#111315" />
         </g>
       )}
 
       {/* Current delay pill cap above vertical line */}
       <g transform={`translate(${currentX}, ${plotTop - 21})`}>
-        <rect
-          x={-capWidth / 2}
-          y={0}
-          width={capWidth}
-          height={17}
-          rx={3}
-          fill="#111315"
-        />
+        <rect x={-capWidth / 2} y={0} width={capWidth} height={17} rx={3} fill="#111315" />
         <text x={0} y={12} textAnchor="middle" fill="#ffffff" className="fr-current-cap">
           {capLabel}
         </text>
@@ -306,9 +275,15 @@ function CustomTooltip({
         const diff = entry.value - waitVal
         const isTop = idx === 0 && !isFull
         return (
-          <div key={key} className={`fr-tooltip-row ${isTop ? 'is-top' : ''} ${isFull ? 'is-full' : ''}`}>
+          <div
+            key={key}
+            className={`fr-tooltip-row ${isTop ? 'is-top' : ''} ${isFull ? 'is-full' : ''}`}
+          >
             <span className="fr-tooltip-name">
-              <span className="fr-tooltip-dot" style={{ background: isTop ? '#0f766e' : inactiveStroke[key] }} />
+              <span
+                className="fr-tooltip-dot"
+                style={{ background: isTop ? '#0f766e' : inactiveStroke[key] }}
+              />
               {names[key]}
               {isFull ? ' · Full' : ''}
             </span>
@@ -397,10 +372,7 @@ export const BreakevenChart = React.memo(function BreakevenChart({
       aria-label={`Net recovery chart from 0 to 48 hours for ${lot.id}`}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          data={data}
-          margin={{ top: 26, right: compact ? 64 : 132, bottom: 4, left: 0 }}
-        >
+        <LineChart data={data} margin={{ top: 26, right: compact ? 64 : 132, bottom: 4, left: 0 }}>
           <CartesianGrid vertical={false} stroke="rgba(15, 23, 42, 0.08)" strokeDasharray="3 4" />
 
           {bands.map((band) => (
@@ -441,12 +413,7 @@ export const BreakevenChart = React.memo(function BreakevenChart({
           />
 
           {minutes !== null && (
-            <ReferenceLine
-              x={minutes / 60}
-              stroke="#525866"
-              strokeWidth={1.1}
-              strokeDasharray="4 3"
-            />
+            <ReferenceLine x={minutes / 60} stroke="#525866" strokeWidth={1.1} strokeDasharray="4 3" />
           )}
 
           <ReferenceLine x={h} stroke="#111315" strokeWidth={1.6} />
