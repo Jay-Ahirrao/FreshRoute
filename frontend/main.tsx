@@ -82,6 +82,7 @@ const healthCheck = request<{ status: string }>('/health')
   .catch(() => false)
 
 import { Overview, Navigation, useView } from './Navigation'
+import { WhatIfSection } from './WhatIf'
 import './views.css'
 function App() {
   const view = useView()
@@ -594,25 +595,36 @@ function App() {
                     </span>
                   </div>
 
-                  {top.option === 'reefer' && !isLotReserved && (
-                    <a href="#lab" className="open-lab">
-                      Open Allocation Lab ↗
-                    </a>
-                  )}
-                  {r.slot.remaining > 0 && !isLotReserved && (
+                  <div className="fr-meta-actions">
                     <button
-                      className="fr-btn fr-btn-inline-claim"
-                      disabled={Boolean(busy) || Boolean(error) || isPreview}
-                      onClick={() => runClaim([lot.id])}
-                      title={
-                        isPreview
-                          ? 'Apply delay before claiming'
-                          : `Reserve sole reefer slot for ${lot.id}`
+                      className="fr-whatif-jump"
+                      type="button"
+                      onClick={() =>
+                        document.getElementById('what-if')?.scrollIntoView({ behavior: 'smooth' })
                       }
                     >
-                      Claim slot
+                      What if? ↓
                     </button>
-                  )}
+                    {top.option === 'reefer' && !isLotReserved && (
+                      <a href="#lab" className="open-lab">
+                        Open Allocation Lab ↗
+                      </a>
+                    )}
+                    {r.slot.remaining > 0 && !isLotReserved && (
+                      <button
+                        className="fr-btn fr-btn-inline-claim"
+                        disabled={Boolean(busy) || Boolean(error) || isPreview}
+                        onClick={() => runClaim([lot.id])}
+                        title={
+                          isPreview
+                            ? 'Apply delay before claiming'
+                            : `Reserve sole reefer slot for ${lot.id}`
+                        }
+                      >
+                        Claim slot
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {showWhy && (
@@ -989,6 +1001,8 @@ function App() {
           </div>
         )}
       </main>
+
+      {!lab && <WhatIfSection run={r} activeLotId={lot.id} />}
 
       {/* Subtle status / undo toast */}
       {(notes.length > 0 || undoRunId) && (

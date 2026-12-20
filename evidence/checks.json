@@ -1,0 +1,19 @@
+{
+  "data": "SIMULATED",
+  "node": "v24.11.1",
+  "scoringSHA256": "717905bb880e6b3ca91c61983ab49c7e44d43ce6d9de78e1b0a0caee1262e6bc",
+  "seedsSHA256": "89ba26ddedb2fcd956818c87178ecdffb402580a231484f1317387e9f4a770c7",
+  "baselineCasesMatched": 588,
+  "rows": 4704,
+  "availableCases": 294,
+  "changedRecommendationsWithSlot": {
+    "baseline": 0,
+    "price_minus15": 76,
+    "price_plus15": 92,
+    "freight_plus30": 38,
+    "rate_half": 64,
+    "rate_double": 53,
+    "wait_cooler": 59,
+    "wait_chilled": 190
+  }
+}

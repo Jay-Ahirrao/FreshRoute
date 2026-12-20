@@ -1,6 +1,6 @@
 # FreshRoute
 
-[Live demo](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#overview) · [API reference](API_CONTRACT.md) · [Scoring engine](src/scoring.ts) · [Concurrency test](scripts/live.ts)
+[Live demo](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#overview) · [API reference](API_CONTRACT.md) · [Scoring engine](src/scoring.ts) · [Sensitivity analysis](evidence/README.md) · [Engineering decisions](evidence/engineering.md) · [Concurrency test](scripts/live.ts)
 
 When winter fog delays a Delhi flight, how long should a shipper in Pune wait before diverting a load of strawberries?
 
@@ -19,7 +19,7 @@ For a 500 kg shipment at Pune airport, waiting initially pays the most. After **
 | Wait for the Delhi flight | ₹69,973 | ₹0 |
 | Sell at the local mandi | ₹66,416 | −₹3,557 |
 
-Try [Operations](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#operations) to explore how the recommendation changes with delay. In [Allocation Lab](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#lab), run two simultaneous claims and compare the results.
+Try [Operations](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#operations) to explore how the recommendation changes with delay and test assumptions in the **What if?** calculator. In [Allocation Lab](https://redesign.d3r18phpxzhwb2.amplifyapp.com/#lab), run two simultaneous claims and compare the results. See the [sensitivity analysis](evidence/README.md) and [engineering decisions](evidence/engineering.md) for full checks and trade-offs.
 
 <details>
 <summary>How the estimates work</summary>

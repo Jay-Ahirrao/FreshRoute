@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreshRoute · What changes the decision?</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5ef;color:#182e26;margin:0;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1120px;margin:auto;padding:16px 3vw}header,.row,label,nav{display:flex;justify-content:space-between;align-items:center;gap:10px}header{border-bottom:1px solid #bccac2;padding-bottom:16px}header strong{font-size:22px}small,footer{font-size:13px;color:#435d53}h1,h2,p{margin:0}h1{font:clamp(32px,4vw,52px)/1.15 Georgia;margin:18px 0 6px;letter-spacing:-1px}nav{justify-content:start;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit;accent-color:#14674c}button,select{color:inherit;border:1px solid #acbeb3;background:white;padding:9px 14px;border-radius:8px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#183e31;color:white}article{display:grid;grid-template-columns:36% auto;background:white;border:1px solid #d4dcd4;border-radius:16px;overflow:hidden}section,aside{padding:26px}aside{background:#e7eee6}input[type=range]{width:100%;margin:6px 0 14px}output{font-weight:650}h2{font-size:29px;margin-bottom:4px}#routes{margin:22px 0}.bar{height:10px;border-radius:4px;background:#b8c6be;margin:5px 0 17px}.first{color:#006749;font-weight:700}.first .bar{background:#087557}footer{margin-top:18px}#note{padding-top:14px;border-top:1px solid #d4dcd4}label[for=lot]{margin-bottom:20px}a{color:inherit}@media(max-width:750px){article{grid-template-columns:1fr}main{padding:16px}header small{text-align:right}section,aside{padding:18px}}
+</style>
+<main><header><strong>FreshRoute</strong><small>SIMULATED · Pune → Delhi · Offline analysis</small></header>
+<h1>When should the strawberries stay in Pune?</h1>
+<p>Compare estimated returns after freight and storage. Each preset resets the other assumptions for this shipment.</p>
+<nav id="cases"></nav>
+<article><aside><label for="lot">Shipment<select id="lot"></select></label><div id="controls"></div>
+<label>Truck slot available<input type="checkbox" id="slot" checked></label></aside>
+<section aria-live="polite"><small id="tag"></small><h2 id="best"></h2><p id="gain"></p><div id="routes"></div><p id="note"></p></section></article>
+<footer>Illustrative estimates only. The decay multiplier applies to every leg. Waiting temperature applies only to the airport delay and assumes no extra cooling fee. No live bookings or API calls. Scoring source SHA-256 prefix · 717905bb880e.</footer></main>
+<script>
+function compare(s,d,slot=true,price=s.mumbaiPerKg,freight=3000+9*s.kg,rate=1,temp=26) {
+  const exposure = (hours,t)=>hours*0.005*2**((t-4)/10)
+  const net = (p,loss,cost)=>Math.round(s.kg*p*(s.quality*Math.exp(-rate*loss)))-Math.round(cost)
+  const flight=exposure(5,8)
+  const values={
+    wait:net(s.delhiPerKg,exposure(d,temp)+flight,4*s.kg),
+    reefer:net(price,exposure(6,4),freight),
+    storage:net(s.delhiPerKg,exposure(d,4)+flight,2500+(12+0.45*d)*s.kg),
+    mandi:net(s.punePerKg,exposure(1,22),2*s.kg)
+  }
+  const order=Object.keys(values).filter(k=>slot||k!=='reefer').sort((a,b)=>values[b]-values[a])
+  const best=order[0]
+  return {best,values,order,gain:values[best]-values.wait,margin:values[best]-values[order[1]]}
+}
+const lots=[{"id":"PNQ-01","kg":500,"quality":0.98,"delhiPerKg":200,"mumbaiPerKg":188,"punePerKg":140},{"id":"PNQ-02","kg":440,"quality":0.96,"delhiPerKg":205,"mumbaiPerKg":190,"punePerKg":144},{"id":"PNQ-03","kg":620,"quality":0.99,"delhiPerKg":230,"mumbaiPerKg":165,"punePerKg":130},{"id":"PNQ-04","kg":120,"quality":0.85,"delhiPerKg":180,"mumbaiPerKg":155,"punePerKg":151},{"id":"PNQ-05","kg":350,"quality":0.93,"delhiPerKg":210,"mumbaiPerKg":179,"punePerKg":155},{"id":"PNQ-06","kg":275,"quality":0.91,"delhiPerKg":190,"mumbaiPerKg":164,"punePerKg":148}], el=id=>document.getElementById(id), money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2})
+const names={wait:'Wait for Delhi',reefer:'Refrigerated truck to Mumbai',storage:'Cold storage in Pune',mandi:'Sell at Pune mandi'}
+const fields=[['Delay',0,48,1,n=>n+' h'],['Mumbai offer',100,250,.05,n=>money(n)+'/kg'],['Truck cost',0,18000,1,money],['Decay multiplier',.5,2,.1,n=>n+'×'],['Waiting temperature',0,40,1,n=>n+'°C']]
+lots.forEach((s,i)=>el('lot').add(new Option(s.id+' · '+s.kg+' kg',i)))
+fields.forEach(([title,min,max,step],i)=>el('controls').insertAdjacentHTML('beforeend','<label for="v'+i+'">'+title+'<output id="o'+i+'"></output></label><input type="range" id="v'+i+'" min="'+min+'" max="'+max+'" step="'+step+'">'))
+const lot=()=>lots[+el('lot').value]
+function reset(which){
+ const s=lot(),p=s.mumbaiPerKg,f=3000+9*s.kg
+ const vals=[12,which===1?p*.85:which===2?180:p,which===3?Math.round(f*1.3):f,which===4?2:1,which===5?4:26]
+ vals.forEach((n,i)=>el('v'+i).value=n)
+ el('slot').checked=which!==6
+ render(which)
+}
+function render(which){
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===which))
+ const [d,p,f,k,t]=fields.map((field,i)=>{const n=+el('v'+i).value;el('o'+i).value=field[4](n);return n})
+ const s=lot(),slot=el('slot').checked,r=compare(s,d,slot,p,f,k,t),v=r.values
+ el('tag').textContent=s.id+' · '+d+' H DELAY · '+(r.margin?'BEST ESTIMATE':'TIED ESTIMATES')
+ el('best').textContent=names[r.best]
+ el('gain').textContent=money(v[r.best])+' net · '+(r.gain?money(r.gain)+' above waiting':'Waiting matches the best return')
+ el('routes').innerHTML=r.order.map(key=>'<div class="'+(v[key]===v[r.best]?'first':'')+'"><div class="row">'+names[key]+'<b>'+money(v[key])+'</b></div><div class="bar" style="width:'+100*Math.max(0,v[key])/Math.max(1,v[r.best])+'%"></div></div>').join('')+(slot?'':'<small>Truck excluded · no slot available</small>')
+ const alt=Math.max(v.storage,v.mandi,v.wait)
+ const threshold=Math.max(0,Math.floor((alt+f+.5)/(s.kg*s.quality*Math.exp(-.03*k))))
+ let min=threshold
+ while(min>0&&compare(s,d,true,min-1,f,k,t).values.reefer>alt)min--
+ while(compare(s,d,true,min,f,k,t).values.reefer<=alt)min++
+ el('note').textContent='Lead over the next option · '+money(r.margin)+'. '+(slot?'The truck needs a Mumbai offer of at least '+money(min)+'/kg to win outright at whole-rupee prices.':'The remaining routes are ranked without the truck.')
+}
+;['Baseline','Offer −15%','Offer ₹180/kg','Truck cost +30%','Decay ×2','Wait at 4°C','Sold out'].forEach((title,i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>reset(i);el('cases').append(b)})
+el('lot').onchange=()=>reset(0)
+document.querySelectorAll('input').forEach(n=>n.oninput=()=>render(-1))
+reset(0)
+</script></html>
